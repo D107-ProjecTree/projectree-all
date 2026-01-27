@@ -11,6 +11,7 @@ pipeline {
             steps {
                 git branch: "${BRANCH}",
                     url: "${REPO_URL}"
+                    credentialsId: 'gitlab-credentials'
             }
         }
         

@@ -1,0 +1,19 @@
+services:
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: livekit-server
+    command: --config /etc/livekit-light.yaml
+    restart: unless-stopped
+    ports:
+      - "7880:7880"
+      - "7881:7881/tcp"
+      - "3478:3478/udp"
+      - "8100-8200:8100-8200/udp"
+    volumes:
+      - ./livekit-light.yaml:/etc/livekit-light.yaml
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    external: true

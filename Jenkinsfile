@@ -4,6 +4,8 @@ pipeline {
     environment {
         REPO_URL = 'https://lab.ssafy.com/s14-webmobile1-sub1/S14P11D107.git'
         BRANCH = 'rtc-dev'
+        LIVEKIT_API_KEY = credentials('livekit-api-key')
+        LIVEKIT_SECRET = credentials('livekit-secret')
     }
     
     stages {
@@ -12,6 +14,15 @@ pipeline {
                 git branch: "${BRANCH}",
                     url: "${REPO_URL}",
                     credentialsId: 'gitlab-credentials'
+            }
+        }
+
+        stage('Configure') {
+            steps {
+                sh '''
+                    sed -i "s/API_KEY_PLACEHOLDER/${LIVEKIT_API_KEY}/" livekit-light.yaml
+                    sed -i "s/SECRET_PLACEHOLDER/${LIVEKIT_SECRET}/" livekit-light.yaml
+                '''
             }
         }
         

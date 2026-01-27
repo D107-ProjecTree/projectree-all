@@ -12,7 +12,7 @@ turn:
   udp_port: 3478
 
 keys:
-  UKWwkIqSm3jKwZFa7nfRMg: "bxd4RM0zvYDVjbUcvTiMSLljadYcAJmtBmhNBC9dT55bY/oOXGBKIuDnlkHz0hw7utSuKih/JZGfpqrfxct0+g=="
+  API_KEY_PLACEHOLDER: "SECRET_PLACEHOLDER"
 
 room:
   empty_timeout: 0

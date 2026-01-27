@@ -20,8 +20,8 @@ pipeline {
         stage('Configure') {
             steps {
                 sh '''
-                    sed -i "s/API_KEY_PLACEHOLDER/${LIVEKIT_API_KEY}/" livekit-light.yaml
-                    sed -i "s/SECRET_PLACEHOLDER/${LIVEKIT_SECRET}/" livekit-light.yaml
+                    sed -i "s|API_KEY_PLACEHOLDER|${LIVEKIT_API_KEY}|" livekit-light.yaml
+                    sed -i "s|SECRET_PLACEHOLDER|${LIVEKIT_SECRET}|" livekit-light.yaml
                 '''
             }
         }

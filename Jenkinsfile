@@ -10,7 +10,7 @@ pipeline {
         stage('Checkout') {
             steps {
                 git branch: "${BRANCH}",
-                    url: "${REPO_URL}"
+                    url: "${REPO_URL}",
                     credentialsId: 'gitlab-credentials'
             }
         }

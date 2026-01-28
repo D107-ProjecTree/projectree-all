@@ -8,7 +8,7 @@ rtc:
 
 turn:
   enabled: true
-  domain: "i14d107.p.ssafy.io"
+  domain: "{LIVEKIT_PUBLIC_IP}"
   udp_port: 3478
 
 keys:

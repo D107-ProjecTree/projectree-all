@@ -4,11 +4,11 @@ rtc:
   port_range_start: 8100
   port_range_end: 8200
   use_external_ip: false
-  node_ip: "0.0.0.0"
+  node_ip: "i14d107.p.ssafy.io"
 
 turn:
   enabled: true
-  domain: "0.0.0.0"
+  domain: "i14d107.p.ssafy.io"
   udp_port: 3478
 
 keys:

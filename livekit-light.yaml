@@ -16,11 +16,3 @@ keys:
 
 room:
   empty_timeout: 0
-
-http:
-  cors:
-    allow_origins:
-      - "http://localhost:5173"
-      - "http://localhost:5174"
-      - "https://i14d107.p.ssafy.io"
-    allow_credentials: true

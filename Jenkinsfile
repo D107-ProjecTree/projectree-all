@@ -20,8 +20,10 @@ pipeline {
         stage('Configure') {
             steps {
                 sh '''
+                    PUBLIC_IP=$(curl -s ifconfig.me)
                     sed -i "s|API_KEY_PLACEHOLDER|${LIVEKIT_API_KEY}|" livekit-light.yaml
                     sed -i "s|SECRET_PLACEHOLDER|${LIVEKIT_SECRET}|" livekit-light.yaml
+                    sed -i "s|{LIVEKIT_PUBLIC_IP}|${PUBLIC_IP}|" livekit-light.yaml
                 '''
             }
         }
@@ -37,7 +39,8 @@ pipeline {
         stage('Deploy LiveKit') {
             steps {
                 sh '''
-                    docker-compose -f docker-compose-light.yaml up -d
+                    PUBLIC_IP=$(curl -s ifconfig.me)
+                    LIVEKIT_PUBLIC_IP=$PUBLIC_IP docker-compose -f docker-compose-light.yaml up -d
                 '''
             }
         }

@@ -23,9 +23,13 @@ public class SocketEventHandler {
     public void init() {
         socketIOServer.addConnectListener(client -> {
             try {
-                String token = client.getHandshakeData()
-                        .getAuthToken()
-                        .toString();
+//                String token = client.getHandshakeData()
+//                        .getAuthToken()
+//                        .toString();
+                String token = "Bearer " + client.getHandshakeData()
+                        .getSingleUrlParam("token");
+
+                log.info("token 정보: {}", token);
 
                 Member member = jwtResolver.resolve(token);
                 client.set("memberId", member.getId());

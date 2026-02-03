@@ -27,6 +27,10 @@ public class ChatService {
         Long memberId = client.get("memberId");
         Member member = memberService.findById(memberId);
         ChatRoom chatRoom = chatRoomService.findById(data.getChatRoomId());
+        log.info("memberId: {}", memberId);
+        log.info("받은 chatRoomId: [{}], 타입: {}",
+                data.getChatRoomId(),
+                data.getChatRoomId().getClass().getSimpleName());
 
         ChatLog chatLog = ChatLog.builder()
                 .chatRoom(chatRoom)

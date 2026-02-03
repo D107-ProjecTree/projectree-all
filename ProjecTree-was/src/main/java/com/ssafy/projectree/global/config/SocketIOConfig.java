@@ -24,7 +24,8 @@ public class SocketIOConfig {
     public SocketIOServer socketIOServer() {
         com.corundumstudio.socketio.Configuration configuration = new com.corundumstudio.socketio.Configuration();
 
-        configuration.setHostname(host);
+        configuration.setHostname("localhost");
+//        configuration.setHostname(host);
         configuration.setPort(port);
         configuration.setOrigin("*");
 

@@ -32,7 +32,14 @@ class ChatSocketService {
    * WebSocket 연결 초기화
    */
   connect(accessToken: string): Socket {
+    console.log('🔧 [ChatSocket] connect() called');
+    console.log('🔧 [ChatSocket] socket?.connected:', this.socket?.connected);
+    console.log('🔧 [ChatSocket] onAnyRegistered:', this.onAnyRegistered);
+
     if (this.socket?.connected) {
+      console.log(
+        '🔧 [ChatSocket] Socket already connected, checking onAny...'
+      );
       // 🔍 이미 연결된 소켓이 있어도 onAny 리스너 확인 및 등록
       if (!this.onAnyRegistered) {
         console.log(
@@ -42,10 +49,13 @@ class ChatSocketService {
           console.log(`🔔 [WebSocket Event] ${eventName}:`, args);
         });
         this.onAnyRegistered = true;
+      } else {
+        console.log('🔧 [ChatSocket] onAny already registered, skipping');
       }
       return this.socket;
     }
 
+    console.log('🔧 [ChatSocket] Creating new socket connection...');
     this.socket = io(this.serverUrl, {
       path: '/socket.io',
       query: {
@@ -60,6 +70,10 @@ class ChatSocketService {
     // 🔧 연결 이벤트 리스너 등록 (한 번만!)
     this.socket.on('connect', () => {
       console.log('✅ WebSocket connected:', this.socket?.id);
+      console.log(
+        '🔧 [ChatSocket] onAnyRegistered in connect event:',
+        this.onAnyRegistered
+      );
 
       // 재연결 시 onAny 리스너 재등록
       if (!this.onAnyRegistered && this.socket) {
@@ -68,6 +82,10 @@ class ChatSocketService {
           console.log(`🔔 [WebSocket Event] ${eventName}:`, args);
         });
         this.onAnyRegistered = true;
+      } else {
+        console.log(
+          '🔧 [ChatSocket] onAny already registered in connect event'
+        );
       }
 
       // 연결 상태 콜백 호출
@@ -76,6 +94,7 @@ class ChatSocketService {
 
     this.socket.on('disconnect', (reason) => {
       console.log('❌ WebSocket disconnected:', reason);
+      console.log('🔧 [ChatSocket] Resetting onAnyRegistered flag');
       this.onAnyRegistered = false; // 연결 끊기면 플래그 리셋
 
       // 연결 상태 콜백 호출
@@ -87,10 +106,12 @@ class ChatSocketService {
     });
 
     // 🔍 디버깅: 모든 이벤트 로깅 (초기 연결)
+    console.log('🔧 [ChatSocket] Registering initial onAny listener');
     this.socket.onAny((eventName, ...args) => {
       console.log(`🔔 [WebSocket Event] ${eventName}:`, args);
     });
     this.onAnyRegistered = true; // 등록 완료 플래그 설정
+    console.log('🔧 [ChatSocket] Initial onAny registered, flag set to true');
 
     return this.socket;
   }
@@ -99,7 +120,7 @@ class ChatSocketService {
    * 채팅방 입장
    */
   joinChatRoom(chatRoomId: string): void {
-    if (!this.socket?.connected) {
+    if (!this.socket) {
       return;
     }
     // 백엔드 스펙: chatRoomId (ChatPayloadDto.Join)
@@ -110,7 +131,7 @@ class ChatSocketService {
    * 채팅방 퇴장
    */
   leaveChatRoom(chatRoomId: string): void {
-    if (!this.socket?.connected) {
+    if (!this.socket) {
       return;
     }
     this.socket.emit('chat:leave', { chatRoomId });
@@ -120,7 +141,7 @@ class ChatSocketService {
    * 메시지 전송
    */
   sendMessage(chatRoomId: string, content: string): void {
-    if (!this.socket || !this.socket.connected) {
+    if (!this.socket) {
       return;
     }
 
@@ -138,7 +159,7 @@ class ChatSocketService {
    * 메시지 읽음 처리 (백엔드 미구현 가능성 있음, 일단 유지)
    */
   markAsRead(chatRoomId: string, messageIds: string[]): void {
-    if (!this.socket || !this.socket.connected) return;
+    if (!this.socket) return;
     this.socket.emit('message:read', { chatRoomId, messageIds });
   }
 
@@ -146,7 +167,7 @@ class ChatSocketService {
    * 타이핑 시작
    */
   startTyping(chatRoomId: string, userId: string, userName: string): void {
-    if (!this.socket || !this.socket.connected) return;
+    if (!this.socket) return;
     this.socket.emit('typing:start', {
       chatRoomId,
       memberId: userId,
@@ -159,7 +180,7 @@ class ChatSocketService {
    * 타이핑 종료
    */
   stopTyping(chatRoomId: string, userId: string): void {
-    if (!this.socket || !this.socket.connected) return;
+    if (!this.socket) return;
     this.socket.emit('typing:stop', {
       chatRoomId,
       memberId: userId,

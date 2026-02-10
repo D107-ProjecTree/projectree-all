@@ -8,8 +8,8 @@ DECLARE
     p_id bigint; e_id bigint; s_id bigint; t_id bigint; a_id bigint;
     sp_id bigint; se_id bigint; ss_id bigint; st_id bigint; sa_id bigint;
     i int; j int; k int; l int; m int;
-    num_projects int := 500;
-    branching_factor int := 10;
+    num_projects int := 1000;
+    branching_factor int := 15;
     now_ts timestamp := NOW();
 BEGIN
     -- 제약조건 검사 비활성화 (속도 극대화)

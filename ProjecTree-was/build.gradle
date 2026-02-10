@@ -70,3 +70,6 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+test {
+    maxHeapSize = "2g" // 테스트용 힙 메모리를 2GB로 증설
+}

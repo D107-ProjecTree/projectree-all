@@ -96,6 +96,6 @@ public interface NodeRepository extends JpaRepository<Node, Long>, NodeRepositor
                 )
             """)
     void deleteNodeAndDescendants(@Param("nodeId") Long nodeId);
-
+    Optional<Node> findByName(String name);
 
 }

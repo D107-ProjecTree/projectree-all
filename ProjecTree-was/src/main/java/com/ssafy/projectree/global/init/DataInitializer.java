@@ -56,7 +56,7 @@ public class DataInitializer {
         if (workspaceRepository.count() > 0) {
             log.info("workspace already exists");
         } else {
-            dummyWorkspaceLoader.init();
+            //dummyWorkspaceLoader.init();
         }
     }
 

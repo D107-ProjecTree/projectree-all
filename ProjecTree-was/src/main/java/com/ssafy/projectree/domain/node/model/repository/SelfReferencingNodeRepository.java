@@ -6,9 +6,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface SelfReferencingNodeRepository extends JpaRepository<SelfReferencingNode, Long> {
-    
+    Optional<SelfReferencingNode> findByName(String name);
     // Recursive retrieval using parent relationship is usually done in application logic 
     // unless using native query with CTE.
     @Query(value = "WITH RECURSIVE node_path AS (" +

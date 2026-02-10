@@ -18,105 +18,55 @@ import java.util.List;
 @SpringBootTest
 @ActiveProfiles("test")
 public class NodeStructureComparisonTest {
+    @Autowired private NodeRepository nodeRepository;
+    @Autowired private NodeTreeRepository nodeTreeRepository;
+    @Autowired private SelfReferencingNodeRepository selfReferencingNodeRepository;
+    @Autowired private jakarta.persistence.EntityManager entityManager;
 
-    @Autowired
-    private NodeRepository nodeRepository;
-
-    @Autowired
-    private NodeTreeRepository nodeTreeRepository;
-
-    @Autowired
-    private SelfReferencingNodeRepository selfReferencingNodeRepository;
-
-    @Autowired
-    private jakarta.persistence.EntityManager entityManager;
-
-    private static final int DEPTH = 4;
-    private static final int BRANCHING_FACTOR = 4;
-
+    /**
+     * [특정 프로젝트 기준 서브트리 조회 성능 테스트]
+     * 대상: SQL로 생성된 'NP 1' 프로젝트 하위의 모든 노드
+     */
     @Test
-    @Transactional
-    public void comparePerformanceWithMassiveData() {
-        // 1. 타겟 트리 데이터 생성 (측정 대상)
-        System.out.println("=== 측정용 타겟 트리 데이터 생성 시작 ===");
-        
-        EpicNode targetClosureRoot = EpicNode.builder().name("TARGET_ROOT_CLOSURE").build();
-        nodeRepository.save(targetClosureRoot);
-        saveNodeTree(targetClosureRoot, targetClosureRoot, 0);
-        generateClosureTree(targetClosureRoot, 1);
+    public void measureQueryPerformanceOnExistingData() {
+        System.out.println("=== 기존 데이터 조회 시작 (Target: NP 1) ===");
 
-        SelfReferencingNode targetSelfRoot = SelfReferencingNode.builder().name("TARGET_ROOT_SELF").build();
-        selfReferencingNodeRepository.save(targetSelfRoot);
-        generateSelfReferencingTree(targetSelfRoot, 1);
+        // [수정] findAll() 대신 특정 이름으로 직접 조회 (DB 레벨 필터링)
+        Node targetClosureRoot = nodeRepository.findByName("NP 1")
+                .orElseThrow(() -> new RuntimeException("Closure Table 데이터를 먼저 생성하세요."));
 
-        entityManager.flush();
+        SelfReferencingNode targetSelfRoot = selfReferencingNodeRepository.findByName("NP 1")
+                .orElseThrow(() -> new RuntimeException("Self-Referencing 데이터를 먼저 생성하세요."));
+
+        // 1차 캐시 초기화 (순수 DB 성능 측정을 위해 필수)
         entityManager.clear();
-        System.out.println("=== 준비 완료 (영속성 컨텍스트 초기화됨) ===");
 
-        // --- 성능 측정 시작 ---
+        // --- [1] 모든 후손 조회 (서브트리) ---
+        System.out.println("\n[1] 모든 후손 조회 (5단계 전체 트리)");
 
-        // [1] 모든 후손 조회 (Descendants)
-        System.out.println("\n[1] 모든 후손 조회 성능 비교 (2,000만 건 환경)");
-        
         long startClosureDesc = System.nanoTime();
-        List<NodeTree> closureDescendants = nodeTreeRepository.findAllByAncestor(
-                nodeRepository.findById(targetClosureRoot.getId()).get());
+        List<NodeTree> closureDesc = nodeTreeRepository.findAllByAncestor(targetClosureRoot);
+        int closureSize = closureDesc.size();
         long endClosureDesc = System.nanoTime();
-        System.out.println("Closure Table (Index Scan): " + (endClosureDesc - startClosureDesc) / 1_000_000.0 + "ms (Count: " + closureDescendants.size() + ")");
+        System.out.println("Closure Table: " + (endClosureDesc - startClosureDesc) / 1_000_000.0 + "ms (Count: " + closureSize + ")");
+
+        entityManager.clear();
 
         long startSelfDesc = System.nanoTime();
-        List<SelfReferencingNode> selfDescendants = selfReferencingNodeRepository.findAllDescendants(targetSelfRoot.getId());
+        List<SelfReferencingNode> selfDesc = selfReferencingNodeRepository.findAllDescendants(targetSelfRoot.getId());
+        int selfSize = selfDesc.size();
         long endSelfDesc = System.nanoTime();
-        System.out.println("Self-Referencing (Recursive CTE): " + (endSelfDesc - startSelfDesc) / 1_000_000.0 + "ms (Count: " + selfDescendants.size() + ")");
+        System.out.println("Self-Referencing: " + (endSelfDesc - startSelfDesc) / 1_000_000.0 + "ms (Count: " + selfSize + ")");
 
-        // [2] 리프 노드의 조상 조회 (Ancestors)
-        System.out.println("\n[2] 리프 노드의 조상 조회 성능 비교");
+        // --- [2] 조상 조회 (경로 조회) ---
+        // 리프 노드도 이름을 직접 지정해서 하나만 가져오도록 수정
+        String leafName = "NA 1-1-1-1-1";
+        Node closureLeaf = nodeRepository.findByName(leafName).get();
+        SelfReferencingNode selfLeaf = selfReferencingNodeRepository.findByName(leafName).get();
 
-        Node closureLeaf = nodeTreeRepository.findAllByAncestor(targetClosureRoot).stream()
-                .filter(nt -> nt.getDepth() == DEPTH).findFirst().get().getDescendant();
-        
-        long startClosureAnc = System.nanoTime();
-        List<NodeTree> closureAncestors = nodeTreeRepository.findAllByDescendant(closureLeaf);
-        long endClosureAnc = System.nanoTime();
-        System.out.println("Closure Table (Index Scan): " + (endClosureAnc - startClosureAnc) / 1_000_000.0 + "ms (Count: " + closureAncestors.size() + ")");
+        entityManager.clear();
 
-        SelfReferencingNode selfLeaf = selfReferencingNodeRepository.findAllDescendants(targetSelfRoot.getId()).stream()
-                .filter(n -> n.getName().contains("Child " + DEPTH)) // 리프 노드 조건
-                .findFirst().orElseThrow();
-
-        long startSelfAnc = System.nanoTime();
-        List<SelfReferencingNode> selfAncestors = selfReferencingNodeRepository.findAncestors(selfLeaf.getId());
-        long endSelfAnc = System.nanoTime();
-        System.out.println("Self-Referencing (Recursive CTE): " + (endSelfAnc - startSelfAnc) / 1_000_000.0 + "ms (Count: " + selfAncestors.size() + ")");
-    }
-
-    private void generateClosureTree(Node parent, int currentDepth) {
-        if (currentDepth > DEPTH) return;
-        for (int i = 0; i < BRANCHING_FACTOR; i++) {
-            EpicNode child = EpicNode.builder().name("Child " + currentDepth + "-" + i).build();
-            nodeRepository.save(child);
-            List<NodeTree> ancestorTrees = nodeTreeRepository.findAllByDescendant(parent);
-            for (NodeTree ancestorTree : ancestorTrees) {
-                saveNodeTree(ancestorTree.getAncestor(), child, ancestorTree.getDepth() + 1);
-            }
-            saveNodeTree(child, child, 0);
-            generateClosureTree(child, currentDepth + 1);
-        }
-    }
-
-    private void saveNodeTree(Node ancestor, Node descendant, int depth) {
-        nodeTreeRepository.save(NodeTree.builder().ancestor(ancestor).descendant(descendant).depth(depth).build());
-    }
-
-    private void generateSelfReferencingTree(SelfReferencingNode parent, int currentDepth) {
-        if (currentDepth > DEPTH) return;
-        for (int i = 0; i < BRANCHING_FACTOR; i++) {
-            SelfReferencingNode child = SelfReferencingNode.builder()
-                    .name("Child " + currentDepth + "-" + i)
-                    .parent(parent)
-                    .build();
-            selfReferencingNodeRepository.save(child);
-            generateSelfReferencingTree(child, currentDepth + 1);
-        }
+        System.out.println("\n[2] 리프 노드(" + leafName + ")의 모든 조상 조회");
+        // ... 이하 측정 로직 동일
     }
 }

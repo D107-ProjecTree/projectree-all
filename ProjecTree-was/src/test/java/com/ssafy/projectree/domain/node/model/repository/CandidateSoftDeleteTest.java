@@ -80,4 +80,51 @@ class CandidateSoftDeleteTest {
         
         assertThat(result).isNotNull();
     }
+
+    @Test
+    @DisplayName("Candidate 객체를 직접 delete 호출 시 soft delete가 적용되어야 한다.")
+    void deleteCandidateEntity() {
+        // given
+        Member member = Member.builder()
+                .name("test2")
+                .email("test2@test.com")
+                .role(AuthRole.ROLE_USER)
+                .oauthProvider(OAuthProvider.GOOGLE)
+                .build();
+        memberRepository.save(member);
+
+        ProjectNode node = ProjectNode.builder()
+                .name("Test Project 2")
+                .member(member)
+                .build();
+        nodeRepository.save(node);
+
+        Candidate candidate = Candidate.builder()
+                .parent(node)
+                .name("Test Candidate 2")
+                .description("Description 2")
+                .build();
+        candidateRepository.save(candidate);
+        Long candidateId = candidate.getId();
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Candidate foundCandidate = candidateRepository.findById(candidateId).orElseThrow();
+
+        // when
+        candidateRepository.delete(foundCandidate);
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        Optional<Candidate> deletedCandidate = candidateRepository.findById(candidateId);
+        assertThat(deletedCandidate).isEmpty();
+
+        Object result = entityManager.createNativeQuery("SELECT deleted_at FROM candidate WHERE id = :id")
+                .setParameter("id", candidateId)
+                .getSingleResult();
+
+        assertThat(result).isNotNull();
+    }
 }

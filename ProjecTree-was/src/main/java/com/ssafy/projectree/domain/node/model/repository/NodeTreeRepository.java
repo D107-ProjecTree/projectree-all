@@ -21,4 +21,6 @@ public interface NodeTreeRepository extends JpaRepository<NodeTree, NodeTreeId> 
 	List<ProjectNode> findRoot(@Param("descendantId") Long descendantId, Pageable pageable);
 
 	List<NodeTree> findAllByDescendant(com.ssafy.projectree.domain.node.model.entity.Node descendant);
+
+	List<NodeTree> findAllByAncestor(com.ssafy.projectree.domain.node.model.entity.Node ancestor);
 }

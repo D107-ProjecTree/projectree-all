@@ -29,44 +29,60 @@ public class NodeStructureComparisonTest {
      */
     @Test
     public void measureQueryPerformanceOnExistingData() {
-        System.out.println("=== 기존 데이터 조회 시작 (Target: NP 1) ===");
+        System.out.println("=== [성능 측정 시작] Target: NP 1 & NA 1-1-1-1-1 ===");
 
-        // [수정] findAll() 대신 특정 이름으로 직접 조회 (DB 레벨 필터링)
-        Node targetClosureRoot = nodeRepository.findByName("NP 1")
-                .orElseThrow(() -> new RuntimeException("Closure Table 데이터를 먼저 생성하세요."));
-
-        SelfReferencingNode targetSelfRoot = selfReferencingNodeRepository.findByName("NP 1")
-                .orElseThrow(() -> new RuntimeException("Self-Referencing 데이터를 먼저 생성하세요."));
-
-        // 1차 캐시 초기화 (순수 DB 성능 측정을 위해 필수)
-        entityManager.clear();
-
-        // --- [1] 모든 후손 조회 (서브트리) ---
-        System.out.println("\n[1] 모든 후손 조회 (5단계 전체 트리)");
-
-        long startClosureDesc = System.nanoTime();
-        List<NodeTree> closureDesc = nodeTreeRepository.findAllByAncestor(targetClosureRoot);
-        int closureSize = closureDesc.size();
-        long endClosureDesc = System.nanoTime();
-        System.out.println("Closure Table: " + (endClosureDesc - startClosureDesc) / 1_000_000.0 + "ms (Count: " + closureSize + ")");
-
-        entityManager.clear();
-
-        long startSelfDesc = System.nanoTime();
-        List<SelfReferencingNode> selfDesc = selfReferencingNodeRepository.findAllDescendants(targetSelfRoot.getId());
-        int selfSize = selfDesc.size();
-        long endSelfDesc = System.nanoTime();
-        System.out.println("Self-Referencing: " + (endSelfDesc - startSelfDesc) / 1_000_000.0 + "ms (Count: " + selfSize + ")");
-
-        // --- [2] 조상 조회 (경로 조회) ---
-        // 리프 노드도 이름을 직접 지정해서 하나만 가져오도록 수정
+        // 1. 타겟 식별
+        Node closureRoot = nodeRepository.findByName("NP 1").get();
+        SelfReferencingNode selfRoot = selfReferencingNodeRepository.findByName("NP 1").get();
         String leafName = "NA 1-1-1-1-1";
         Node closureLeaf = nodeRepository.findByName(leafName).get();
         SelfReferencingNode selfLeaf = selfReferencingNodeRepository.findByName(leafName).get();
 
-        entityManager.clear();
+        // 결과 저장용 변수
+        double closureDescTime, selfDescTime, closureAncTime, selfAncTime;
+        int descCount, ancCount;
 
-        System.out.println("\n[2] 리프 노드(" + leafName + ")의 모든 조상 조회");
-        // ... 이하 측정 로직 동일
+        // --- [1] 모든 후손 조회 (Subtree) ---
+        entityManager.clear();
+        long start = System.nanoTime();
+        descCount = nodeTreeRepository.findAllByAncestor(closureRoot).size();
+        closureDescTime = (System.nanoTime() - start) / 1_000_000.0;
+
+        entityManager.clear();
+        start = System.nanoTime();
+        selfReferencingNodeRepository.findAllDescendants(selfRoot.getId()).size();
+        selfDescTime = (System.nanoTime() - start) / 1_000_000.0;
+
+
+        // --- [2] 모든 조상 조회 (Path) ---
+        entityManager.clear();
+        start = System.nanoTime();
+        ancCount = nodeTreeRepository.findAllByDescendant(closureLeaf).size();
+        closureAncTime = (System.nanoTime() - start) / 1_000_000.0;
+
+        entityManager.clear();
+        start = System.nanoTime();
+        selfReferencingNodeRepository.findAncestors(selfLeaf.getId()).size();
+        selfAncTime = (System.nanoTime() - start) / 1_000_000.0;
+
+        // --- [3] 최종 리포트 출력 ---
+        printSummaryTable(closureDescTime, selfDescTime, closureAncTime, selfAncTime, descCount, ancCount);
+    }
+
+    private void printSummaryTable(double cDesc, double sDesc, double cAnc, double sAnc, int dCount, int aCount) {
+        System.out.println("\n" + "=".repeat(70));
+        System.out.println("           PROJECTREE HIERARCHY PERFORMANCE BENCHMARK REPORT");
+        System.out.println("-".repeat(70));
+        System.out.printf("%-25s | %-15s | %-15s | %-10s\n", "Metric (Unit: ms)", "Closure Table", "Self-Ref (CTE)", "Factor");
+        System.out.println("-".repeat(70));
+
+        System.out.printf("%-25s | %-12.2f ms | %-12.2f ms | %-1.1fx Faster\n",
+                "Subtree (Descendants)", cDesc, sDesc, sDesc / cDesc);
+        System.out.printf("%-25s | %-12.2f ms | %-12.2f ms | %-1.1fx Faster\n",
+                "Path (Ancestors)", cAnc, sAnc, sAnc / cAnc);
+
+        System.out.println("-".repeat(70));
+        System.out.printf("Total Sample Data: Descendants (%d nodes), Path (%d nodes)\n", dCount, aCount);
+        System.out.println("=".repeat(70) + "\n");
     }
 }

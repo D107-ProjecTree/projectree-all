@@ -6,11 +6,11 @@ import { isValidAiCategory, AI_CATEGORY } from "../../domain/ai/ai-category";
 const router: Router = Router();
 
 router.post("/messages", (req: Request, res: Response) => {
-  const { workspaceId, nodeId, category, content } = req.body;
+  const { workspaceId, nodeId, category, content, targetId } = req.body;
   console.log(
     "[AI_MESSAGE] incoming",
     new Date().toISOString(),
-    JSON.stringify({ workspaceId, nodeId, category, content }),
+    JSON.stringify({ workspaceId, nodeId, category, content, targetId }),
   );
 
   if (!workspaceId || !nodeId || !category || !content) {
@@ -31,6 +31,7 @@ router.post("/messages", (req: Request, res: Response) => {
     nodeId,
     category,
     content,
+    targetId,
   };
 
   sendToRoom(String(workspaceId), {

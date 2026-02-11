@@ -1,5 +1,6 @@
 package com.ssafy.projectree.domain.node.model.repository;
 
+import com.ssafy.projectree.domain.node.model.entity.Node;
 import com.ssafy.projectree.domain.node.model.entity.NodeTree;
 import com.ssafy.projectree.domain.node.model.entity.ProjectNode;
 import com.ssafy.projectree.domain.node.model.entity.key.NodeTreeId;
@@ -20,7 +21,9 @@ public interface NodeTreeRepository extends JpaRepository<NodeTree, NodeTreeId> 
 			"ORDER BY nt.depth DESC")
 	List<ProjectNode> findRoot(@Param("descendantId") Long descendantId, Pageable pageable);
 
-	List<NodeTree> findAllByDescendant(com.ssafy.projectree.domain.node.model.entity.Node descendant);
+	@Query("SELECT nt.ancestor FROM NodeTree nt WHERE nt.descendant = :descendant")
+	List<Node> findAllByDescendant(@Param("descendant") Node descendant);
 
-	List<NodeTree> findAllByAncestor(com.ssafy.projectree.domain.node.model.entity.Node ancestor);
+	@Query("SELECT nt.descendant FROM NodeTree nt WHERE nt.ancestor = :ancestor")
+	List<Node> findAllByAncestor(@Param("ancestor") Node ancestor);
 }

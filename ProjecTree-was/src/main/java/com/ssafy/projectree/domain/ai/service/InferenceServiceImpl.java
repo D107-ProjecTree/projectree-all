@@ -23,7 +23,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
-@Service
+
 @RequiredArgsConstructor
 @Log4j2
 public class InferenceServiceImpl implements InferenceService {

@@ -25,9 +25,8 @@ import {
 import {
   updateWorkspace,
   getTechStacks,
-  type WorkspaceDetailData,
-  type TechStackItem,
-} from '@/apis/workspace.api';
+} from '@/apis';
+import type { WorkspaceDetailData, TechStackItem } from '@/apis';
 import { cn } from '@/shared/lib/utils';
 
 interface WorkspaceSettingsDialogProps {
